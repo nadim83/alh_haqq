@@ -1,0 +1,173 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.darkTheme is bool &&
+             data.knowledgeSeedVersion is int &&
+             data.knowledgeSeedVersion >= 0 &&
+             data.knowledgeSeedVersion <= 1000 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidBookmark(data, userId, topicId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.topicId is string &&
+             data.topicId == topicId &&
+             data.topicId.size() >= 1 &&
+             data.topicId.size() <= 128 &&
+             (!('titleBn' in data) || (data.titleBn is string && data.titleBn.size() <= 300)) &&
+             (!('category' in data) || (data.category is string && data.category.size() <= 100)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidSavedQa(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.question is string &&
+             data.question.size() >= 1 &&
+             data.question.size() <= 2000 &&
+             data.answer is string &&
+             data.answer.size() >= 1 &&
+             data.answer.size() <= 100000 &&
+             data.mode is string &&
+             data.mode in ['QA', 'TAFSIR', 'HADITH', 'SCRIPTURE', 'SEERAH', 'DIALOGUE', 'ANALYSIS', 'ALLREL'] &&
+             (!('localRoomId' in data) || (data.localRoomId is int && data.localRoomId >= 0)) &&
+             (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 500)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidResearchCache(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.cacheKey is string &&
+             data.cacheKey.size() >= 1 &&
+             data.cacheKey.size() <= 500 &&
+             data.topicType is string &&
+             data.topicType in ['ALL_RELIGIONS', 'TAFSIR', 'HADITH', 'SCRIPTURE', 'TOPIC', 'SEERAH', 'QA', 'DIALOGUE', 'OTHER'] &&
+             (!('title' in data) || (data.title is string && data.title.size() <= 500)) &&
+             (!('searchText' in data) || (data.searchText is string && data.searchText.size() <= 2000)) &&
+             data.payload is string &&
+             data.payload.size() >= 1 &&
+             data.payload.size() <= 250000 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get, list, write: if false;
+
+      match /preferences/{prefId} {
+        allow get: if isOwner(userId) && isValidId(prefId) && prefId == 'settings';
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(prefId) &&
+                         prefId == 'settings' &&
+                         incoming().keys().hasAll(['userId', 'darkTheme', 'knowledgeSeedVersion', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'darkTheme', 'knowledgeSeedVersion', 'createdAt', 'updatedAt']) &&
+                         isValidPreferences(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(prefId) &&
+                         prefId == 'settings' &&
+                         isValidPreferences(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['darkTheme', 'knowledgeSeedVersion', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(prefId) && prefId == 'settings';
+      }
+
+      match /bookmarks/{topicId} {
+        allow get: if isOwner(userId) && isValidId(topicId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(topicId) &&
+                         incoming().keys().hasAll(['userId', 'topicId', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'topicId', 'titleBn', 'category', 'createdAt', 'updatedAt']) &&
+                         isValidBookmark(incoming(), userId, topicId);
+        allow update: if isOwner(userId) &&
+                         isValidId(topicId) &&
+                         isValidBookmark(incoming(), userId, topicId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().topicId == existing().topicId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['titleBn', 'category', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(topicId);
+      }
+
+      match /saved_qa/{qaId} {
+        allow get: if isOwner(userId) && isValidId(qaId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(qaId) &&
+                         incoming().keys().hasAll(['userId', 'question', 'answer', 'mode', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'localRoomId', 'question', 'answer', 'mode', 'subtitle', 'createdAt', 'updatedAt']) &&
+                         isValidSavedQa(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(qaId) &&
+                         isValidSavedQa(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['localRoomId', 'question', 'answer', 'mode', 'subtitle', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(qaId);
+      }
+
+      match /research_cache/{cacheId} {
+        allow get: if isOwner(userId) && isValidId(cacheId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(cacheId) &&
+                         incoming().keys().hasAll(['userId', 'cacheKey', 'topicType', 'payload', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'cacheKey', 'topicType', 'title', 'searchText', 'payload', 'createdAt', 'updatedAt']) &&
+                         isValidResearchCache(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(cacheId) &&
+                         isValidResearchCache(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().cacheKey == existing().cacheKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['topicType', 'title', 'searchText', 'payload', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(cacheId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Al-Haqq",
+  "description": "Islamic and comparative religion studio featuring Quran, Bible, Vedas, and Buddhist verse comparisons, scholarly Q&A, and interactive dialogue tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

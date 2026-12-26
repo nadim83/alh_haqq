@@ -1,0 +1,172 @@
+{
+  "entities": {
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Per-user application settings and knowledge seed synchronization metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this preferences document."
+        },
+        "darkTheme": {
+          "type": "boolean",
+          "description": "Whether dark mode is enabled for the user."
+        },
+        "knowledgeSeedVersion": {
+          "type": "integer",
+          "description": "Version integer of the built-in comparative knowledge index synced to Firestore."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "darkTheme", "knowledgeSeedVersion", "createdAt", "updatedAt"]
+    },
+    "BookmarkRecord": {
+      "title": "BookmarkRecord",
+      "description": "User-bookmarked Quranic or comparative theology topic synced across devices.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this bookmark."
+        },
+        "topicId": {
+          "type": "string",
+          "description": "Catalog identifier of the bookmarked topic."
+        },
+        "titleBn": {
+          "type": "string",
+          "description": "Optional Bengali display title."
+        },
+        "category": {
+          "type": "string",
+          "description": "Optional category key."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "topicId", "createdAt", "updatedAt"]
+    },
+    "SavedQaRecord": {
+      "title": "SavedQaRecord",
+      "description": "Saved scholarly Q&A, Tafsir, Hadith, Scripture, Dialogue, or Seerah note.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this saved record."
+        },
+        "localRoomId": {
+          "type": "integer",
+          "description": "Optional local Room row identifier."
+        },
+        "question": {
+          "type": "string",
+          "description": "Saved title or question."
+        },
+        "answer": {
+          "type": "string",
+          "description": "Full saved answer or scholarly notes."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["QA", "TAFSIR", "HADITH", "SCRIPTURE", "SEERAH", "DIALOGUE", "ANALYSIS", "ALLREL"],
+          "description": "Content mode tag."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Optional subtitle or topic classification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "question", "answer", "mode", "createdAt", "updatedAt"]
+    },
+    "ResearchCacheEntry": {
+      "title": "ResearchCacheEntry",
+      "description": "Cloud-persisted comparative religion search, Tafsir, Hadith, Scripture, or Seerah research entry so future searches load instantly without hitting AI quota limits.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this cached research document."
+        },
+        "cacheKey": {
+          "type": "string",
+          "description": "Exact normalized cache key (also stored locally in Room)."
+        },
+        "topicType": {
+          "type": "string",
+          "enum": ["ALL_RELIGIONS", "TAFSIR", "HADITH", "SCRIPTURE", "TOPIC", "SEERAH", "QA", "DIALOGUE", "OTHER"],
+          "description": "Research category classification."
+        },
+        "title": {
+          "type": "string",
+          "description": "Optional human-readable Bengali/English title."
+        },
+        "searchText": {
+          "type": "string",
+          "description": "Optional lowercase searchable text metadata."
+        },
+        "payload": {
+          "type": "string",
+          "description": "Serialized JSON or formatted markdown research payload."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "cacheKey", "topicType", "payload", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Stores user theme preference and knowledge seed state."
+    },
+    "/users/{userId}/bookmarks/{topicId}": {
+      "schema": { "$ref": "#/entities/BookmarkRecord" },
+      "description": "Stores user-bookmarked Quranic and comparative theology topics."
+    },
+    "/users/{userId}/saved_qa/{qaId}": {
+      "schema": { "$ref": "#/entities/SavedQaRecord" },
+      "description": "Stores user-saved Q&As, Tafsir notes, Hadiths, and Seerah excerpts."
+    },
+    "/users/{userId}/research_cache/{cacheId}": {
+      "schema": { "$ref": "#/entities/ResearchCacheEntry" },
+      "description": "Stores cloud-synced research results and pre-seeded comparative religious encyclopedia entries for instant offline/quota-safe lookup."
+    }
+  }
+}
